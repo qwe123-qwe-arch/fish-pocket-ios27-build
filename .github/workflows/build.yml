@@ -1,0 +1,88 @@
+name: Fish Pocket iOS27 Build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  xcode27:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - name: Checkout Fish Pocket 1.2.6 source
+        uses: actions/checkout@v5
+        with:
+          repository: imsai-sh/fish-pocket
+          ref: b3e2bba218f1d81dc0052b025d3449bf796aee93
+          fetch-depth: 1
+
+      - name: Fetch build scripts
+        run: |
+          curl -fsSL --retry 5 --retry-delay 3 "https://raw.githubusercontent.com/qwe123-qwe-arch/fish-pocket/a5ae84843e3708269d31037481e08a30d0455bff/.github/fishpocket_build.sh" -o .github/fishpocket_build.sh
+          curl -fsSL --retry 5 --retry-delay 3 "https://raw.githubusercontent.com/qwe123-qwe-arch/fish-pocket/03d822c47e53f361232bd4f91a0bfbe6bb63313d/.github/patch_ios27.py" -o .github/patch_ios27.py
+
+      - name: Build unsigned IPA
+        run: bash .github/fishpocket_build.sh
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: FishPocket-ios27fix-unsigned-ipa
+          path: |
+            app/build/FishPocket-1.2.6-ios27fix-unsigned.ipa
+            app/build/FishPocket-1.2.6-ios27fix-unsigned.ipa.sha256
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: FishPocket-ios27fix-build-log
+          path: app/build/build.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+  arm64:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - name: Checkout Fish Pocket 1.2.6 source
+        uses: actions/checkout@v5
+        with:
+          repository: imsai-sh/fish-pocket
+          ref: b3e2bba218f1d81dc0052b025d3449bf796aee93
+          fetch-depth: 1
+
+      - name: Fetch build scripts
+        run: |
+          curl -fsSL --retry 5 --retry-delay 3 "https://raw.githubusercontent.com/qwe123-qwe-arch/fish-pocket/a5ae84843e3708269d31037481e08a30d0455bff/.github/fishpocket_build.sh" -o .github/fishpocket_build.sh
+          curl -fsSL --retry 5 --retry-delay 3 "https://raw.githubusercontent.com/qwe123-qwe-arch/fish-pocket/03d822c47e53f361232bd4f91a0bfbe6bb63313d/.github/patch_ios27.py" -o .github/patch_ios27.py
+
+      - name: Build unsigned IPA (arm64 fallback)
+        run: bash .github/fishpocket_build.sh
+
+      - name: Upload IPA (arm64 fallback)
+        uses: actions/upload-artifact@v4
+        with:
+          name: FishPocket-ios27fix-unsigned-ipa-arm64
+          path: |
+            app/build/FishPocket-1.2.6-ios27fix-unsigned.ipa
+            app/build/FishPocket-1.2.6-ios27fix-unsigned.ipa.sha256
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+
+      - name: Upload build log (arm64 fallback)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: FishPocket-ios27fix-build-log-arm64
+          path: app/build/build.log
+          if-no-files-found: ignore
+          retention-days: 7
