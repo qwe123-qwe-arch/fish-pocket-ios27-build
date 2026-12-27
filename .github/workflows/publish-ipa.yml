@@ -1,0 +1,29 @@
+name: Publish built IPA
+
+on: push
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download built IPA, checksum and build log
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          mkdir -p dist
+          gh run download 52046839872 -n FishPocket-ios27fix-unsigned-ipa -D dist
+          gh run download 52046839872 -n FishPocket-ios27fix-build-log -D dist
+          find dist -type f -exec ls -lh {} \;
+
+      - name: Create release and upload assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release view v1.2.6-ios27fix >/dev/null 2>&1 || gh release create v1.2.6-ios27fix --title "Fish Pocket 1.2.6 iOS 27 fix" --notes "Unsigned IPA rebuilt from Fish Pocket 1.2.6 source without iOS 27-only SwiftUI APIs. For iOS 27.0 Beta devices."
+          find dist -type f -print0 | xargs -0 gh release upload v1.2.6-ios27fix --clobber
